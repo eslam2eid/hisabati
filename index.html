@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>دفتر حساباتي</title>
+<style>
+:root{
+  --bg:#f4f4fb; --surface:#ffffff; --surface-2:#eceaf7; --ink:#191a2b; --ink-dim:#6b6a85;
+  --line:#e1dff2;
+  --primary:#4f46e5; --primary-2:#7c3aed;
+  --debt:#059669; --debt-bg:#e3f7ee;
+  --gold:#d97706; --gold-bg:#fdf1dd;
+  --invest:#7c3aed; --invest-bg:#f1ebfd;
+  --pos:#059669; --neg:#e11d48; --neg-bg:#ffe4e6;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121320; --surface:#1b1d2e; --surface-2:#242640; --ink:#f1f0fb; --ink-dim:#a6a4c2;
+    --line:#32324e;
+    --primary:#8b85f5; --primary-2:#b08af0;
+    --debt:#34d399; --debt-bg:#153227;
+    --gold:#f0b63e; --gold-bg:#35280f;
+    --invest:#c4a5f8; --invest-bg:#2b2347;
+    --pos:#34d399; --neg:#fb7185; --neg-bg:#3b1622;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{
+  background:var(--bg); color:var(--ink); margin:0;
+  font-family:"Cairo","Tajawal",system-ui,-apple-system,sans-serif;
+  padding:0 max(14px, env(safe-area-inset-left,0px)) 70px max(14px, env(safe-area-inset-right,0px));
+}
+h1,h2,h3{margin:0;}
+.num{font-variant-numeric:tabular-nums;}
+button{font-family:inherit; cursor:pointer; border:none; touch-action:manipulation;}
+input,select,textarea{font-family:inherit; font-size:1rem;}
+.wrap{max-width:720px; margin:0 auto;}
+.ico{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:0 0 auto; vertical-align:middle;}
+.ico-sm{width:14px; height:14px;}
+.inline-ico{display:inline-flex; align-items:center; justify-content:center; gap:6px;}
+
+header.top{position:sticky; top:0; z-index:10; background:var(--bg); padding:12px 0 8px; margin-bottom:10px; border-bottom:1px solid var(--line);}
+.title-row{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+.brand{display:flex; align-items:center; gap:8px;}
+.brand .dot{width:28px; height:28px; border-radius:9px; background:linear-gradient(135deg,var(--primary),var(--invest)); display:flex; align-items:center; justify-content:center; color:#fff;}
+.title-row h1{font-size:1.18rem; font-weight:800;}
+.sync-badge{font-size:.72rem; font-weight:700; padding:4px 9px; border-radius:999px; background:var(--surface-2); color:var(--ink-dim); white-space:nowrap;}
+.sync-badge.ok{background:var(--debt-bg); color:var(--debt);}
+.sync-badge.wait{background:var(--gold-bg); color:var(--gold);}
+.sync-badge.err{background:var(--neg-bg); color:var(--neg);}
+
+.tabs{display:flex; gap:6px; margin-top:10px; overflow-x:auto; scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{flex:0 0 auto; padding:9px 14px; min-height:38px; border-radius:999px; background:var(--surface-2); color:var(--ink-dim); font-weight:700; font-size:.85rem; white-space:nowrap;}
+.tab[data-view="dash"].active{background:var(--primary); color:#fff;}
+.tab[data-view="debts"].active{background:var(--debt); color:#fff;}
+.tab[data-view="gold"].active{background:var(--gold); color:#2a1700;}
+.tab[data-view="invest"].active{background:var(--invest); color:#fff;}
+.tab[data-view="settings"].active{background:var(--ink); color:var(--bg);}
+.view{display:none; padding-top:8px;}
+.view.active{display:block;}
+
+.summary-hero{background:linear-gradient(135deg,var(--primary),var(--invest)); color:#fff; border-radius:20px; padding:22px 20px; margin-bottom:14px; box-shadow:0 10px 26px -12px rgba(79,70,229,.45);}
+.summary-hero .label{color:rgba(255,255,255,.85); font-size:.85rem; font-weight:700;}
+.summary-hero .big{font-size:2rem; font-weight:800; margin-top:4px;}
+.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px;}
+.tile{background:rgba(255,255,255,.16); border-radius:12px; padding:10px;}
+.tile .t-label{font-size:.72rem; color:rgba(255,255,255,.85); font-weight:700;}
+.tile .t-val{font-size:.98rem; font-weight:800; margin-top:3px; color:#fff;}
+@media (max-width:440px){ .grid3{grid-template-columns:1fr 1fr;} }
+
+.section-title{display:flex; align-items:center; justify-content:space-between; margin:18px 0 10px; gap:8px;}
+.section-title h2{font-size:1.02rem; font-weight:800;}
+.add-btn{color:#fff; border-radius:999px; padding:9px 15px; min-height:38px; font-weight:700; font-size:.84rem; white-space:nowrap;}
+.c-primary{background:var(--primary);}
+.c-debt{background:var(--debt);}
+.c-gold{background:var(--gold); color:#2a1700;}
+.c-invest{background:var(--invest);}
+
+.card{background:var(--surface); border:1px solid var(--line); border-radius:15px; padding:13px; margin-bottom:10px;}
+.card-row{display:flex; justify-content:space-between; align-items:center; gap:8px;}
+.card-row .name{font-weight:800; font-size:.98rem;}
+.card-row .bal{font-weight:800; font-size:1rem;}
+.card-actions{display:flex; gap:6px; margin-top:10px; padding-top:8px; border-top:1px solid var(--line);}
+.btn-chip{flex:1; padding:8px 10px; border-radius:9px; font-size:.8rem; font-weight:700; background:var(--surface-2); color:var(--ink); min-height:38px;}
+.btn-chip.edit{background:var(--invest-bg); color:var(--invest);}
+.btn-chip.del{background:var(--neg-bg); color:var(--neg);}
+.btn-chip.wa{background:var(--debt-bg); color:var(--debt);}
+.pos{color:var(--pos);} .neg{color:var(--neg);}
+.muted{color:var(--ink-dim); font-size:.82rem;}
+.empty{text-align:center; padding:28px 14px; color:var(--ink-dim); background:var(--surface); border:1px dashed var(--line); border-radius:15px; font-size:.9rem;}
+.avatar{width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; flex:0 0 auto;}
+
+.gold-top{background:linear-gradient(135deg, var(--gold), #f6cf6e); color:#2a1700; border-radius:18px; padding:15px; margin-bottom:14px;}
+.karat-row{margin-bottom:10px;}
+.karat-row-top{display:flex; gap:8px; align-items:center;}
+.karat-row-top label{width:62px; flex:0 0 auto; font-weight:800; font-size:.86rem;}
+.karat-row-top input{flex:1; min-width:0; background:rgba(255,255,255,.92); border:1px solid rgba(0,0,0,.1); color:#111; min-height:40px;}
+.karat-row .kmeta{font-size:.72rem; margin-top:3px; opacity:.85; margin-right:70px;}
+.btn-calc{background:#2a1700; color:#fff; border-radius:10px; padding:11px 12px; width:100%; font-weight:800; font-size:.84rem; margin-top:4px;}
+.badge-karat{background:var(--gold-bg); color:var(--gold); border-radius:6px; padding:2px 7px; font-size:.72rem; font-weight:800;}
+
+input[type=text], input[type=number], input[type=url], select, textarea{
+  width:100%; padding:10px 12px; min-height:42px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink);
+}
+textarea{min-height:170px; resize:vertical;}
+
+.sheet-backdrop{position:fixed; inset:0; background:rgba(10,8,30,.5); z-index:40;}
+.sheet{position:fixed; left:0; right:0; bottom:0; z-index:41; background:var(--surface); border-radius:20px 20px 0 0; padding:18px 16px max(22px, env(safe-area-inset-bottom,0px)); max-height:88vh; overflow-y:auto;}
+.sheet h3{font-size:1.05rem; margin-bottom:12px;}
+.field{margin-bottom:10px;}
+.field label{display:block; font-size:.82rem; font-weight:700; color:var(--ink-dim); margin-bottom:4px;}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.seg{display:flex; gap:6px; margin-bottom:10px;}
+.seg button{flex:1; padding:10px 6px; min-height:40px; border-radius:10px; background:var(--surface-2); color:var(--ink-dim); font-weight:700; font-size:.85rem;}
+.seg button.sel{background:var(--primary); color:#fff;}
+.sheet .actions{display:flex; gap:8px; margin-top:14px;}
+.sheet .actions button, .sheet .actions a{flex:1; padding:12px; min-height:44px; border-radius:11px; font-weight:800; display:flex; align-items:center; justify-content:center; text-decoration:none;}
+.btn-primary{background:var(--primary); color:#fff;}
+.btn-ghost{background:var(--surface-2); color:var(--ink);}
+.btn-danger{background:var(--neg); color:#fff;}
+.back-link{display:inline-flex; align-items:center; gap:4px; margin-bottom:10px; font-weight:700; color:var(--primary); text-decoration:none; font-size:.9rem;}
+.toast{position:fixed; bottom:max(20px, env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 18px; border-radius:999px; font-size:.84rem; font-weight:700; z-index:60; opacity:0; pointer-events:none; transition:opacity .25s; max-width:90vw; text-align:center;}
+.toast.show{opacity:1;}
+.btn-stack{display:flex; flex-direction:column; gap:8px; margin-top:10px;}
+.btn-full{width:100%; padding:12px; border-radius:12px; font-weight:800; font-size:.9rem; text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="title-row">
+      <div class="brand">
+        <span class="dot">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </span>
+        <h1>دفتر حساباتي</h1>
+      </div>
+      <span class="sync-badge" id="syncBadge">محلي</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-view="dash">الإجمالي</button>
+      <button class="tab" data-view="debts">الديون</button>
+      <button class="tab" data-view="gold">الذهب</button>
+      <button class="tab" data-view="invest">الاستثمارات</button>
+      <button class="tab" data-view="settings">النسخ والمزامنة</button>
+    </nav>
+  </header>
+
+  <!-- DASHBOARD -->
+  <section class="view active" id="view-dash">
+    <div class="summary-hero">
+      <div class="label">صافي ثروتك الإجمالي</div>
+      <div class="big num" id="netWorth">0 ج.م</div>
+      <div class="grid3">
+        <div class="tile"><div class="t-label">صافي الديون</div><div class="t-val num" id="sumDebts">—</div></div>
+        <div class="tile"><div class="t-label">قيمة الذهب الحالية</div><div class="t-val num" id="sumGold">—</div></div>
+        <div class="tile"><div class="t-label">الاستثمارات</div><div class="t-val num" id="sumInvest">—</div></div>
+      </div>
+    </div>
+
+    <div class="section-title"><h2>الربح والخسارة</h2></div>
+    <div class="card">
+      <div class="card-row"><span class="muted">ربح/خسارة الذهب</span><span class="bal num" id="plGold">—</span></div>
+      <div class="card-row" style="margin-top:8px;"><span class="muted">ربح الاستثمارات الفعلي</span><span class="bal num" id="plInvest">—</span></div>
+      <div class="card-row" style="margin-top:8px; border-top:1px solid var(--line); padding-top:8px;"><span style="font-weight:800;">الإجمالي</span><span class="bal num" id="plTotal">—</span></div>
+    </div>
+
+    <div class="btn-stack">
+      <button class="btn-full c-primary" style="color:#fff;" id="btnSyncNowDash">
+        <svg class="ico" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        <span>مزامنة الآن مع جوجل شيت</span>
+      </button>
+      <button class="btn-full" style="background:var(--surface-2); color:var(--ink);" id="btnExportExcel">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>تصدير Excel (.xlsx)</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- DEBTS -->
+  <section class="view" id="view-debts">
+    <div class="section-title">
+      <h2>الأشخاص</h2>
+      <button class="add-btn c-debt" id="btnAddPerson">+ شخص جديد</button>
+    </div>
+    <div id="peopleList"></div>
+  </section>
+
+  <!-- PERSON DETAIL -->
+  <section class="view" id="view-person">
+    <a href="#" class="back-link" data-back="debts">
+      <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <span>رجوع للأشخاص</span>
+    </a>
+    <div class="card" id="personHeader"></div>
+    <div class="section-title">
+      <h2>العمليات</h2>
+      <button class="add-btn c-debt" id="btnAddTx">+ عملية جديدة</button>
+    </div>
+    <div id="personHist"></div>
+  </section>
+
+  <!-- GOLD -->
+  <section class="view" id="view-gold">
+    <div class="gold-top">
+      <div class="karat-row">
+        <div class="karat-row-top">
+          <label>عيار 24</label>
+          <input type="number" inputmode="decimal" class="karatPrice" data-k="24" placeholder="سعر الجرام">
+        </div>
+        <div class="kmeta" data-meta="24">—</div>
+      </div>
+      <div class="karat-row">
+        <div class="karat-row-top">
+          <label>عيار 21</label>
+          <input type="number" inputmode="decimal" class="karatPrice" data-k="21" placeholder="سعر الجرام">
+        </div>
+        <div class="kmeta" data-meta="21">—</div>
+      </div>
+      <div class="karat-row">
+        <div class="karat-row-top">
+          <label>عيار 18</label>
+          <input type="number" inputmode="decimal" class="karatPrice" data-k="18" placeholder="سعر الجرام">
+        </div>
+        <div class="kmeta" data-meta="18">—</div>
+      </div>
+      <button class="btn-calc inline-ico" id="btnAutoCalcKarats">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><line x1="8" y1="10" x2="8" y2="10.01"/><line x1="12" y1="10" x2="12" y2="10.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="8" y1="14" x2="8" y2="14.01"/><line x1="12" y1="14" x2="12" y2="14.01"/><line x1="8" y1="18" x2="8" y2="18.01"/><line x1="12" y1="18" x2="12" y2="18.01"/></svg>
+        <span>حساب باقي العيارات تلقائياً من عيار 21</span>
+      </button>
+    </div>
+    <div class="section-title">
+      <h2>مشتريات الذهب</h2>
+      <button class="add-btn c-gold" id="btnAddGold">+ شراء جديد</button>
+    </div>
+    <div id="goldList"></div>
+  </section>
+
+  <!-- INVEST -->
+  <section class="view" id="view-invest">
+    <div class="section-title">
+      <h2>المشاريع الاستثمارية</h2>
+      <button class="add-btn c-invest" id="btnAddInvest">+ مشروع جديد</button>
+    </div>
+    <div id="investList"></div>
+  </section>
+
+  <!-- SETTINGS / SYNC -->
+  <section class="view" id="view-settings">
+    <div class="card">
+      <h3 style="margin-bottom:8px;">ربط جوجل شيت (المزامنة التلقائية)</h3>
+      <p class="muted" style="margin:0 0 10px;">الصق رابط Web App اللي عملته من Google Apps Script هنا، وأي تعديل بتعمله وأنت أوفلاين هيتزامن أوتوماتيك أول ما النت يرجع.</p>
+      <div class="field">
+        <label>رابط Google Apps Script (Web App URL)</label>
+        <input type="url" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/..../exec">
+      </div>
+      <div class="btn-stack">
+        <button class="btn-full c-primary" style="color:#fff;" id="btnSaveUrl">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span>حفظ الرابط وتجربة المزامنة</span>
+        </button>
+        <button class="btn-full" style="background:var(--debt-bg); color:var(--debt);" id="btnPullFromCloud">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>سحب آخر نسخة من جوجل شيت</span>
+        </button>
+      </div>
+      <div class="muted" id="syncStatusText" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:8px;">ملف نسخة احتياطية على الموبايل</h3>
+      <p class="muted" style="margin:0 0 10px;">تقدر تحفظ ملف JSON على موبايلك في أي وقت وترجعه لو غيرت الجهاز أو مسحت المتصفح.</p>
+      <div class="btn-stack">
+        <button class="btn-full" style="background:var(--surface-2); color:var(--ink);" id="btnExportJson">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>حفظ نسخة احتياطية (JSON)</span>
+        </button>
+        <label class="btn-full" style="background:var(--invest-bg); color:var(--invest); cursor:pointer;">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>استرجاع نسخة احتياطية (JSON)</span>
+          <input type="file" id="importJsonFile" accept=".json,application/json" style="display:none;">
+        </label>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+const STORAGE_KEY = "finance_tracker_stable_v1";
+const URL_KEY = "finance_tracker_sheet_url";
+const PENDING_KEY = "finance_tracker_pending_sync";
+
+const ICO = {
+  edit: '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+  del: '<svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+  wa: '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+  copy: '<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+};
+
+function defaultState(){
+  return {
+    goldSpots: {
+      24: {price:0, updated:null},
+      21: {price:0, updated:null},
+      18: {price:0, updated:null}
+    },
+    people: [],
+    gold: [],
+    invest: []
+  };
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(!s.goldSpots) s.goldSpots = defaultState().goldSpots;
+      if(!Array.isArray(s.people)) s.people = [];
+      if(!Array.isArray(s.gold)) s.gold = [];
+      if(!Array.isArray(s.invest)) s.invest = [];
+      return s;
+    }
+  }catch(e){}
+  return defaultState();
+}
+
+let state = loadState();
+let currentPersonId = null;
+
+function uid(){ return "id"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function fmt(n){
+  n = Math.round((Number(n)||0)*100)/100;
+  return (n<0?"-":"") + Math.abs(n).toLocaleString("ar-EG",{maximumFractionDigits:2}) + " ج.م";
+}
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("show");
+  clearTimeout(toast._h); toast._h=setTimeout(()=>t.classList.remove("show"),2300);
+}
+
+// ---------- Save & Offline Sync Queue ----------
+function getSheetUrl(){ return (localStorage.getItem(URL_KEY)||"").trim(); }
+function isPending(){ return localStorage.getItem(PENDING_KEY) === "1"; }
+function setPending(v){ localStorage.setItem(PENDING_KEY, v ? "1" : "0"); updateSyncBadge(); }
+
+function updateSyncBadge(statusText){
+  const b = document.getElementById("syncBadge");
+  const st = document.getElementById("syncStatusText");
+  const url = getSheetUrl();
+  if(!url){
+    b.className = "sync-badge"; b.textContent = "محلي فقط";
+    if(st) st.textContent = "لم يتم ربط رابط جوجل شيت بعد.";
+    return;
+  }
+  if(!navigator.onLine){
+    b.className = "sync-badge wait"; b.textContent = isPending() ? "أوفلاين (في الانتظار)" : "أوفلاين";
+    if(st) st.textContent = statusText || "أنت الآن أوفلاين — البيانات محفوظة على جهازك وهتتزامن تلقائياً أول ما النت يرجع.";
+    return;
+  }
+  if(isPending()){
+    b.className = "sync-badge wait"; b.textContent = "جاري المزامنة...";
+    if(st) st.textContent = statusText || "يوجد تعديلات في انتظار المزامنة مع جوجل شيت.";
+    return;
+  }
+  b.className = "sync-badge ok"; b.textContent = "متزامن";
+  if(st && statusText) st.textContent = statusText;
+}
+
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if(getSheetUrl()){
+    setPending(true);
+    scheduleSync();
+  }
+}
+
+let syncTimer = null;
+function scheduleSync(){
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(()=>{ if(navigator.onLine) syncToSheet(false); }, 1000);
+}
+
+async function syncToSheet(showToast){
+  const url = getSheetUrl();
+  if(!url){ if(showToast) toast("أضف رابط جوجل شيت الأول من تبويب النسخ والمزامنة"); return; }
+  if(!navigator.onLine){
+    setPending(true);
+    if(showToast) toast("أنت أوفلاين — هيتزامن أوتوماتيك لما النت يرجع");
+    return;
+  }
+  const b = document.getElementById("syncBadge");
+  b.className = "sync-badge wait"; b.textContent = "جاري المزامنة...";
+  try{
+    await fetch(url, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {"Content-Type": "text/plain;charset=utf-8"},
+      body: JSON.stringify(state)
+    });
+    setPending(false);
+    const timeStr = "آخر مزامنة: " + new Date().toLocaleTimeString("ar-EG");
+    updateSyncBadge(timeStr);
+    if(showToast) toast("تمت المزامنة مع جوجل شيت");
+  }catch(e){
+    setPending(true);
+    b.className = "sync-badge err"; b.textContent = "فشلت المزامنة";
+    if(showToast) toast("حصلت مشكلة في المزامنة، هنجرب تاني أول ما النت يظبط");
+  }
+}
+
+async function pullFromSheet(){
+  const url = getSheetUrl();
+  if(!url){ toast("أضف رابط جوجل شيت الأول"); return; }
+  if(!navigator.onLine){ toast("مفيش نت حالياً"); return; }
+  try{
+    const res = await fetch(url);
+    const data = await res.json();
+    if(data && (data.people || data.gold || data.invest)){
+      state = data;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      setPending(false);
+      renderAll();
+      toast("تم سحب آخر نسخة من جوجل شيت");
+    } else {
+      toast("مفيش بيانات محفوظة في الشيت لسه");
+    }
+  }catch(e){
+    toast("معرفتش أسحب البيانات من الشيت (تأكد من Deploy: Anyone)");
+  }
+}
+
+window.addEventListener("online", ()=>{
+  updateSyncBadge();
+  if(getSheetUrl() && isPending()){
+    toast("النت رجع — جاري مزامنة بياناتك...");
+    syncToSheet(true);
+  }
+});
+window.addEventListener("offline", ()=>updateSyncBadge());
+
+// ---------- Calculations ----------
+function personBalance(p){
+  return (p.tx||[]).reduce((s,t)=> s + (t.type==="debt"?1:-1)*(Number(t.amount)||0), 0);
+}
+function totalDebtsNet(){ return state.people.reduce((s,p)=>s+personBalance(p), 0); }
+function goldTotals(){
+  let cost=0, value=0;
+  state.gold.forEach(g=>{
+    const spot = Number((state.goldSpots[g.karat]||{}).price)||0;
+    cost += Number(g.grams)*Number(g.pricePerGram);
+    value += Number(g.grams)*spot;
+  });
+  return {cost, value, pl: value-cost};
+}
+function investTotals(){
+  let capital=0, expected=0, actual=0;
+  state.invest.forEach(i=>{
+    capital += Number(i.capital)||0;
+    expected += Number(i.expected)||0;
+    actual += Number(i.actual)||0;
+  });
+  return {capital, expected, actual};
+}
+
+// ---------- Render ----------
+function renderAll(){
+  renderDash(); renderPeople(); renderGold(); renderInvest();
+  if(currentPersonId && document.getElementById("view-person").classList.contains("active")) renderPersonDetail();
+}
+
+function renderDash(){
+  const d = totalDebtsNet(), g = goldTotals(), inv = investTotals();
+  document.getElementById("netWorth").textContent = fmt(d + g.value + inv.capital + inv.actual);
+  document.getElementById("sumDebts").textContent = fmt(d);
+  document.getElementById("sumGold").textContent = fmt(g.value);
+  document.getElementById("sumInvest").textContent = fmt(inv.capital + inv.actual);
+
+  const pg = document.getElementById("plGold");
+  pg.textContent = fmt(g.pl); pg.className = "bal num "+(g.pl<0?"neg":"pos");
+  const pi = document.getElementById("plInvest");
+  pi.textContent = fmt(inv.actual); pi.className = "bal num "+(inv.actual<0?"neg":"pos");
+  const pt = document.getElementById("plTotal");
+  const tot = g.pl + inv.actual;
+  pt.textContent = fmt(tot); pt.className = "bal num "+(tot<0?"neg":"pos");
+}
+
+const COLORS = ["#4f46e5","#059669","#d97706","#7c3aed","#e11d48","#0891b2"];
+function avatarColor(s){ let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))>>>0; return COLORS[h%COLORS.length]; }
+
+function renderPeople(){
+  const wrap = document.getElementById("peopleList");
+  if(!state.people.length){
+    wrap.innerHTML = '<div class="empty">لا يوجد أشخاص مسجلين.<br>اضغط «+ شخص جديد» للبدء.</div>';
+    return;
+  }
+  wrap.innerHTML = state.people.map(p=>{
+    const bal = personBalance(p);
+    const label = bal>0?"ليك عنده":bal<0?"عليك له":"خالص";
+    const cls = bal>0?"pos":bal<0?"neg":"";
+    return `<div class="card" style="cursor:pointer; display:flex; gap:12px; align-items:center;" data-open-p="${p.id}">
+      <div class="avatar" style="background:${avatarColor(p.name)}">${esc((p.name||"؟")[0])}</div>
+      <div style="flex:1; min-width:0;">
+        <div class="card-row">
+          <span class="name">${esc(p.name)}</span>
+          <span class="bal num ${cls}">${fmt(Math.abs(bal))}</span>
+        </div>
+        <div class="muted">${label} · ${(p.tx||[]).length} عملية</div>
+      </div>
+    </div>`;
+  }).join("");
+  wrap.querySelectorAll("[data-open-p]").forEach(el=>{
+    el.addEventListener("click", ()=>{ currentPersonId = el.dataset.openP; showView("person"); renderPersonDetail(); });
+  });
+}
+
+function renderPersonDetail(){
+  const p = state.people.find(x=>x.id===currentPersonId);
+  if(!p){ showView("debts"); return; }
+  const bal = personBalance(p);
+  const label = bal>0?"ليك عنده":bal<0?"عليك له":"الحساب خالص";
+  const cls = bal>0?"pos":bal<0?"neg":"";
+  document.getElementById("personHeader").innerHTML = `
+    <div class="card-row">
+      <span class="name">${esc(p.name)}</span>
+      <span class="bal num ${cls}" style="font-size:1.3rem;">${fmt(Math.abs(bal))}</span>
+    </div>
+    <div class="muted" style="margin-top:4px;">${label}</div>
+    <div class="card-actions">
+      <button class="btn-chip wa inline-ico" id="btnReport">${ICO.wa}<span>تقرير</span></button>
+      <button class="btn-chip edit inline-ico" id="btnEditPerson">${ICO.edit}<span>تعديل الاسم</span></button>
+      <button class="btn-chip del inline-ico" id="btnDelPerson">${ICO.del}<span>حذف</span></button>
+    </div>
+  `;
+  document.getElementById("btnReport").addEventListener("click", ()=>openReportSheet(p));
+  document.getElementById("btnEditPerson").addEventListener("click", ()=>openPersonSheet(p));
+  document.getElementById("btnDelPerson").addEventListener("click", ()=>{
+    confirmSheet("حذف "+p.name+" بكل عملياته؟", ()=>{
+      state.people = state.people.filter(x=>x.id!==p.id);
+      save(); showView("debts"); renderAll(); toast("تم الحذف");
+    });
+  });
+
+  const hist = document.getElementById("personHist");
+  if(!(p.tx||[]).length){
+    hist.innerHTML = '<div class="empty">لا توجد عمليات بعد.</div>';
+    return;
+  }
+  const sorted = [...p.tx].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  hist.innerHTML = sorted.map(t=>{
+    const isDebt = t.type==="debt";
+    return `<div class="card">
+      <div class="card-row">
+        <span class="name">${isDebt?"دين":"سداد"}${t.note?" · "+esc(t.note):""}</span>
+        <span class="bal num ${isDebt?"pos":"neg"}">${isDebt?"+":"-"}${fmt(t.amount).replace("-","")}</span>
+      </div>
+      <div class="muted">${t.date}</div>
+      <div class="card-actions">
+        <button class="btn-chip edit inline-ico" data-edit-tx="${t.id}">${ICO.edit}<span>تعديل العملية</span></button>
+        <button class="btn-chip del inline-ico" data-del-tx="${t.id}">${ICO.del}<span>حذف</span></button>
+      </div>
+    </div>`;
+  }).join("");
+  hist.querySelectorAll("[data-edit-tx]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const tx = p.tx.find(x=>x.id===b.dataset.editTx);
+      if(tx) openTxSheet(tx);
+    });
+  });
+  hist.querySelectorAll("[data-del-tx]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      confirmSheet("حذف هذه العملية؟", ()=>{
+        p.tx = p.tx.filter(x=>x.id!==b.dataset.delTx);
+        save(); renderPersonDetail(); renderDash(); toast("تم حذف العملية");
+      });
+    });
+  });
+}
+
+function renderGold(){
+  [24,21,18].forEach(k=>{
+    const entry = state.goldSpots[k] || {price:0, updated:null};
+    const inp = document.querySelector(`.karatPrice[data-k="${k}"]`);
+    if(inp) inp.value = entry.price || "";
+    const meta = document.querySelector(`[data-meta="${k}"]`);
+    if(meta){
+      meta.textContent = entry.updated ? "آخر تحديث: " + new Date(entry.updated).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "لم يتم التحديث بعد";
+    }
+  });
+
+  const wrap = document.getElementById("goldList");
+  if(!state.gold.length){
+    wrap.innerHTML = '<div class="empty">لا توجد مشتريات ذهب مسجلة.</div>';
+    return;
+  }
+  const sorted = [...state.gold].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  wrap.innerHTML = sorted.map(g=>{
+    const spot = Number((state.goldSpots[g.karat]||{}).price)||0;
+    const cost = Number(g.grams)*Number(g.pricePerGram);
+    const val = Number(g.grams)*spot;
+    const pl = val - cost;
+    return `<div class="card">
+      <div class="card-row">
+        <span class="name">${g.grams} جم <span class="badge-karat">عيار ${g.karat}</span></span>
+        <span class="bal num ${pl<0?"neg":"pos"}">${fmt(val)}</span>
+      </div>
+      <div class="muted" style="margin-top:4px;">${g.date} · سعر الشراء: ${fmt(g.pricePerGram)}/جم · التكلفة: ${fmt(cost)}</div>
+      <div class="muted" style="margin-top:2px;">الربح/الخسارة: <strong class="${pl<0?"neg":"pos"}">${pl>=0?"+":""}${fmt(pl)}</strong></div>
+      <div class="card-actions">
+        <button class="btn-chip edit inline-ico" data-edit-gold="${g.id}">${ICO.edit}<span>تعديل</span></button>
+        <button class="btn-chip del inline-ico" data-del-gold="${g.id}">${ICO.del}<span>حذف</span></button>
+      </div>
+    </div>`;
+  }).join("");
+
+  wrap.querySelectorAll("[data-edit-gold]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const g = state.gold.find(x=>x.id===b.dataset.editGold);
+      if(g) openGoldSheet(g);
+    });
+  });
+  wrap.querySelectorAll("[data-del-gold]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      confirmSheet("حذف عملية شراء الذهب دي؟", ()=>{
+        state.gold = state.gold.filter(x=>x.id!==b.dataset.delGold);
+        save(); renderGold(); renderDash(); toast("تم حذف العملية");
+      });
+    });
+  });
+}
+
+document.querySelectorAll(".karatPrice").forEach(inp=>{
+  inp.addEventListener("change", ()=>{
+    const k = inp.dataset.k;
+    const v = parseFloat(inp.value);
+    if(isNaN(v) || v < 0) return;
+    state.goldSpots[k] = {price: v, updated: new Date().toISOString()};
+    save(); renderGold(); renderDash();
+  });
+});
+
+document.getElementById("btnAutoCalcKarats").addEventListener("click", ()=>{
+  const p21 = parseFloat(document.querySelector('.karatPrice[data-k="21"]').value);
+  if(!p21 || p21 <= 0){ toast("اكتب سعر عيار 21 الأول"); return; }
+  const now = new Date().toISOString();
+  state.goldSpots[21] = {price: Math.round(p21), updated: now};
+  state.goldSpots[24] = {price: Math.round(p21 * (24/21)), updated: now};
+  state.goldSpots[18] = {price: Math.round(p21 * (18/21)), updated: now};
+  save(); renderGold(); renderDash(); toast("تم حساب عيار 24 و 18 تلقائياً");
+});
+
+function renderInvest(){
+  const wrap = document.getElementById("investList");
+  if(!state.invest.length){
+    wrap.innerHTML = '<div class="empty">لا توجد مشاريع استثمارية مسجلة.</div>';
+    return;
+  }
+  wrap.innerHTML = state.invest.map(i=>{
+    const diff = Number(i.actual) - Number(i.expected);
+    return `<div class="card">
+      <div class="card-row">
+        <span class="name">${esc(i.name)}</span>
+        <span class="bal num ${i.actual<0?"neg":"pos"}">${fmt(i.actual)}</span>
+      </div>
+      <div class="muted" style="margin-top:4px;">رأس المال: ${fmt(i.capital)} · متوقع: ${fmt(i.expected)}</div>
+      <div class="muted" style="margin-top:2px;">الفرق عن المتوقع: <strong class="${diff<0?"neg":"pos"}">${diff>=0?"+":""}${fmt(diff)}</strong></div>
+      <div class="card-actions">
+        <button class="btn-chip edit inline-ico" data-edit-inv="${i.id}">${ICO.edit}<span>تعديل</span></button>
+        <button class="btn-chip del inline-ico" data-del-inv="${i.id}">${ICO.del}<span>حذف</span></button>
+      </div>
+    </div>`;
+  }).join("");
+
+  wrap.querySelectorAll("[data-edit-inv]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const i = state.invest.find(x=>x.id===b.dataset.editInv);
+      if(i) openInvestSheet(i);
+    });
+  });
+  wrap.querySelectorAll("[data-del-inv]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      confirmSheet("حذف هذا المشروع؟", ()=>{
+        state.invest = state.invest.filter(x=>x.id!==b.dataset.delInv);
+        save(); renderInvest(); renderDash(); toast("تم حذف المشروع");
+      });
+    });
+  });
+}
+
+// ---------- Navigation ----------
+function showView(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+name).classList.add("active");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.view===name));
+  if(name==="dash") renderDash();
+  if(name==="debts") renderPeople();
+  if(name==="gold") renderGold();
+  if(name==="invest") renderInvest();
+  if(name==="settings"){
+    document.getElementById("sheetUrlInput").value = getSheetUrl();
+    updateSyncBadge();
+  }
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click", ()=>showView(t.dataset.view)));
+document.querySelectorAll("[data-back]").forEach(el=>el.addEventListener("click", e=>{ e.preventDefault(); showView(el.dataset.back); }));
+
+// ---------- Sheets / Modals ----------
+function openSheet(html, onMount){
+  closeSheet();
+  const bd = document.createElement("div"); bd.className="sheet-backdrop"; bd.id="sheetBd";
+  const sh = document.createElement("div"); sh.className="sheet"; sh.id="sheetEl";
+  sh.innerHTML = html;
+  document.body.appendChild(bd); document.body.appendChild(sh);
+  bd.addEventListener("click", closeSheet);
+  if(onMount) onMount(sh);
+}
+function closeSheet(){
+  const bd = document.getElementById("sheetBd"); if(bd) bd.remove();
+  const sh = document.getElementById("sheetEl"); if(sh) sh.remove();
+}
+function confirmSheet(msg, onYes){
+  openSheet(`
+    <h3>تأكيد الحذف</h3>
+    <p style="margin:0 0 14px;">${esc(msg)}</p>
+    <div class="actions">
+      <button class="btn-ghost" id="c_no">إلغاء</button>
+      <button class="btn-danger" id="c_yes">نعم، احذف</button>
+    </div>
+  `, sh=>{
+    sh.querySelector("#c_no").addEventListener("click", closeSheet);
+    sh.querySelector("#c_yes").addEventListener("click", ()=>{ closeSheet(); onYes(); });
+  });
+}
+
+function openPersonSheet(p){
+  const isEdit = !!p;
+  openSheet(`
+    <h3>${isEdit?"تعديل اسم الشخص":"شخص جديد"}</h3>
+    <div class="field"><label>الاسم</label><input type="text" id="f_name" value="${isEdit?esc(p.name):""}" placeholder="مثلاً محمد"></div>
+    <div class="actions">
+      <button class="btn-ghost" id="f_cancel">إلغاء</button>
+      <button class="btn-primary" id="f_save">حفظ</button>
+    </div>
+  `, sh=>{
+    sh.querySelector("#f_cancel").addEventListener("click", closeSheet);
+    sh.querySelector("#f_save").addEventListener("click", ()=>{
+      const name = sh.querySelector("#f_name").value.trim();
+      if(!name){ toast("اكتب الاسم الأول"); return; }
+      if(isEdit) p.name = name;
+      else state.people.push({id:uid(), name, tx:[]});
+      save(); closeSheet(); renderAll(); toast("تم الحفظ");
+    });
+  });
+}
+document.getElementById("btnAddPerson").addEventListener("click", ()=>openPersonSheet(null));
+
+function openTxSheet(tx){
+  const isEdit = !!tx;
+  let sel = isEdit ? tx.type : "debt";
+  openSheet(`
+    <h3>${isEdit?"تعديل العملية":"عملية جديدة"}</h3>
+    <div class="seg" id="segType">
+      <button data-v="debt" class="${sel==="debt"?"sel":""}">دين</button>
+      <button data-v="pay" class="${sel==="pay"?"sel":""}">سداد</button>
+    </div>
+    <div class="row2">
+      <div class="field"><label>المبلغ</label><input type="number" inputmode="decimal" id="f_amount" value="${isEdit?tx.amount:""}"></div>
+      <div class="field"><label>التاريخ</label><input type="text" id="f_date" value="${isEdit?tx.date:todayISO()}"></div>
+    </div>
+    <div class="field"><label>ملاحظة (اختياري)</label><input type="text" id="f_note" value="${isEdit?esc(tx.note||""):""}"></div>
+    <div class="actions">
+      <button class="btn-ghost" id="f_cancel">إلغاء</button>
+      <button class="btn-primary" id="f_save">حفظ</button>
+    </div>
+  `, sh=>{
+    sh.querySelectorAll("#segType button").forEach(b=>b.addEventListener("click", ()=>{
+      sh.querySelectorAll("#segType button").forEach(x=>x.classList.remove("sel"));
+      b.classList.add("sel"); sel = b.dataset.v;
+    }));
+    sh.querySelector("#f_cancel").addEventListener("click", closeSheet);
+    sh.querySelector("#f_save").addEventListener("click", ()=>{
+      const amount = parseFloat(sh.querySelector("#f_amount").value);
+      const date = sh.querySelector("#f_date").value.trim() || todayISO();
+      const note = sh.querySelector("#f_note").value.trim();
+      if(!amount || amount<=0){ toast("اكتب مبلغ صحيح"); return; }
+      const p = state.people.find(x=>x.id===currentPersonId);
+      if(isEdit){ tx.type=sel; tx.amount=amount; tx.date=date; tx.note=note; }
+      else p.tx.push({id:uid(), date, type:sel, amount, note});
+      save(); closeSheet(); renderPersonDetail(); renderDash(); toast("تم الحفظ");
+    });
+  });
+}
+document.getElementById("btnAddTx").addEventListener("click", ()=>openTxSheet(null));
+
+function openGoldSheet(g){
+  const isEdit = !!g;
+  let karat = isEdit ? String(g.karat) : "21";
+  openSheet(`
+    <h3>${isEdit?"تعديل عملية شراء الذهب":"عملية شراء ذهب"}</h3>
+    <div class="field"><label>العيار</label>
+      <div class="seg" id="segKarat">
+        <button data-v="24" class="${karat==="24"?"sel":""}">عيار 24</button>
+        <button data-v="21" class="${karat==="21"?"sel":""}">عيار 21</button>
+        <button data-v="18" class="${karat==="18"?"sel":""}">عيار 18</button>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>عدد الجرامات</label><input type="number" inputmode="decimal" id="f_grams" value="${isEdit?g.grams:""}"></div>
+      <div class="field"><label>سعر الجرام وقت الشراء</label><input type="number" inputmode="decimal" id="f_price" value="${isEdit?g.pricePerGram:""}"></div>
+    </div>
+    <div class="field"><label>التاريخ</label><input type="text" id="f_date" value="${isEdit?g.date:todayISO()}"></div>
+    <div class="actions">
+      <button class="btn-ghost" id="f_cancel">إلغاء</button>
+      <button class="btn-primary" id="f_save">حفظ</button>
+    </div>
+  `, sh=>{
+    sh.querySelectorAll("#segKarat button").forEach(b=>b.addEventListener("click", ()=>{
+      sh.querySelectorAll("#segKarat button").forEach(x=>x.classList.remove("sel"));
+      b.classList.add("sel"); karat = b.dataset.v;
+    }));
+    sh.querySelector("#f_cancel").addEventListener("click", closeSheet);
+    sh.querySelector("#f_save").addEventListener("click", ()=>{
+      const grams = parseFloat(sh.querySelector("#f_grams").value);
+      const price = parseFloat(sh.querySelector("#f_price").value);
+      const date = sh.querySelector("#f_date").value.trim() || todayISO();
+      if(!grams||grams<=0||!price||price<=0){ toast("اكتب الجرامات والسعر صح"); return; }
+      if(isEdit){ g.karat=parseInt(karat,10); g.grams=grams; g.pricePerGram=price; g.date=date; }
+      else state.gold.push({id:uid(), date, grams, pricePerGram:price, karat:parseInt(karat,10)});
+      save(); closeSheet(); renderGold(); renderDash(); toast("تم الحفظ");
+    });
+  });
+}
+document.getElementById("btnAddGold").addEventListener("click", ()=>openGoldSheet(null));
+
+function openInvestSheet(i){
+  const isEdit = !!i;
+  openSheet(`
+    <h3>${isEdit?"تعديل المشروع":"مشروع استثماري جديد"}</h3>
+    <div class="field"><label>اسم المشروع</label><input type="text" id="f_name" value="${isEdit?esc(i.name):""}"></div>
+    <div class="field"><label>رأس المال</label><input type="number" inputmode="decimal" id="f_capital" value="${isEdit?i.capital:""}"></div>
+    <div class="row2">
+      <div class="field"><label>الربح المتوقع</label><input type="number" inputmode="decimal" id="f_expected" value="${isEdit?i.expected:""}"></div>
+      <div class="field"><label>الربح الفعلي</label><input type="number" inputmode="decimal" id="f_actual" value="${isEdit?i.actual:"0"}"></div>
+    </div>
+    <div class="actions">
+      <button class="btn-ghost" id="f_cancel">إلغاء</button>
+      <button class="btn-primary" id="f_save">حفظ</button>
+    </div>
+  `, sh=>{
+    sh.querySelector("#f_cancel").addEventListener("click", closeSheet);
+    sh.querySelector("#f_save").addEventListener("click", ()=>{
+      const name = sh.querySelector("#f_name").value.trim();
+      const capital = parseFloat(sh.querySelector("#f_capital").value)||0;
+      const expected = parseFloat(sh.querySelector("#f_expected").value)||0;
+      const actual = parseFloat(sh.querySelector("#f_actual").value)||0;
+      if(!name){ toast("اكتب اسم المشروع"); return; }
+      if(isEdit){ i.name=name; i.capital=capital; i.expected=expected; i.actual=actual; }
+      else state.invest.push({id:uid(), name, capital, expected, actual});
+      save(); closeSheet(); renderInvest(); renderDash(); toast("تم الحفظ");
+    });
+  });
+}
+document.getElementById("btnAddInvest").addEventListener("click", ()=>openInvestSheet(null));
+
+function openReportSheet(p){
+  const bal = personBalance(p);
+  const label = bal>0?"ليك عنده":bal<0?"عليك له":"الحساب خالص";
+  const sorted = [...(p.tx||[])].sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  const lines = [
+    "تقرير حساب: "+p.name,
+    "بتاريخ: "+todayISO(),
+    "",
+    "الرصيد الحالي: "+label+" "+fmt(Math.abs(bal)),
+    "",
+    "العمليات ("+sorted.length+"):"
+  ];
+  sorted.forEach(t=>lines.push(`${t.date} - ${t.type==="debt"?"دين":"سداد"} - ${fmt(t.amount)}${t.note?" - "+t.note:""}`));
+  const text = lines.join("\n");
+  openSheet(`
+    <h3>تقرير ${esc(p.name)}</h3>
+    <textarea id="reportText" readonly>${esc(text)}</textarea>
+    <div class="actions">
+      <button class="btn-ghost inline-ico" id="btnCopyRep">${ICO.copy}<span>نسخ</span></button>
+      <a class="btn-primary inline-ico" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank">${ICO.wa}<span>واتساب</span></a>
+    </div>
+  `, sh=>{
+    sh.querySelector("#btnCopyRep").addEventListener("click", async ()=>{
+      try{ await navigator.clipboard.writeText(text); toast("تم النسخ"); }
+      catch(e){ sh.querySelector("#reportText").select(); toast("حدد وانسخ النص"); }
+    });
+  });
+}
+
+// ---------- Buttons: Sync / Export / Import ----------
+document.getElementById("btnSyncNowDash").addEventListener("click", ()=>syncToSheet(true));
+document.getElementById("btnSaveUrl").addEventListener("click", ()=>{
+  const url = document.getElementById("sheetUrlInput").value.trim();
+  localStorage.setItem(URL_KEY, url);
+  updateSyncBadge();
+  if(url) syncToSheet(true);
+});
+document.getElementById("btnPullFromCloud").addEventListener("click", pullFromSheet);
+
+document.getElementById("btnExportJson").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "daftar-hisabati-backup-"+todayISO()+".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("تم تنزيل نسخة JSON الاحتياطية");
+});
+
+document.getElementById("importJsonFile").addEventListener("change", e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const parsed = JSON.parse(reader.result);
+      if(parsed && (Array.isArray(parsed.people) || Array.isArray(parsed.gold) || Array.isArray(parsed.invest))){
+        state = parsed;
+        save(); renderAll();
+        toast("تم استرجاع النسخة الاحتياطية");
+      } else {
+        toast("الملف ده مش نسخة صالحة");
+      }
+    }catch(err){ toast("معرفتش أقرأ الملف"); }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+document.getElementById("btnExportExcel").addEventListener("click", ()=>{
+  if(typeof XLSX === "undefined"){ toast("مكتبة Excel محتاجة إنترنت عشان تتحمل"); return; }
+  const wb = XLSX.utils.book_new();
+  const debtRows = [["الشخص","التاريخ","النوع","المبلغ","ملاحظة"]];
+  state.people.forEach(p=>{
+    (p.tx||[]).forEach(t=>debtRows.push([p.name, t.date, t.type==="debt"?"دين":"سداد", t.amount, t.note||""]));
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(debtRows), "الديون");
+
+  const goldRows = [["التاريخ","العيار","الجرامات","سعر الشراء","التكلفة","القيمة الحالية","ربح/خسارة"]];
+  state.gold.forEach(g=>{
+    const spot = Number((state.goldSpots[g.karat]||{}).price)||0;
+    const cost = g.grams*g.pricePerGram, val = g.grams*spot;
+    goldRows.push([g.date, g.karat, g.grams, g.pricePerGram, cost, val, val-cost]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(goldRows), "الذهب");
+
+  const investRows = [["المشروع","رأس المال","المتوقع","الفعلي","الفرق"]];
+  state.invest.forEach(i=>investRows.push([i.name, i.capital, i.expected, i.actual, i.actual-i.expected]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(investRows), "الاستثمارات");
+
+  XLSX.writeFile(wb, "daftar-hisabati-"+todayISO()+".xlsx");
+  toast("تم تنزيل ملف Excel");
+});
+
+// ---------- Init ----------
+renderAll();
+updateSyncBadge();
+if(navigator.onLine && getSheetUrl() && isPending()){
+  syncToSheet(false);
+}
+})();
+</script>
+</body>
+</html>
